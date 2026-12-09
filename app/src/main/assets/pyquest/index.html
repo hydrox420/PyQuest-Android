@@ -251,11 +251,15 @@ samp{background:var(--okb);color:var(--ok);padding:1px 7px;border-radius:6px}
 <style>
 .scrim{position:fixed;inset:0;z-index:30;background:rgba(8,16,24,.55);display:grid;align-items:end;justify-items:center}
 @media(min-width:700px){.scrim{align-items:center}}
-.sheet{width:min(100%,460px);background:var(--bg);color:var(--ink);border-radius:28px 28px 0 0;padding:26px 24px calc(22px + var(--sab));text-align:center;animation:up .5s cubic-bezier(.2,1.2,.3,1)}
+.sheet{width:min(100%,460px);max-height:94dvh;overflow-y:auto;overscroll-behavior:contain;background:var(--bg);color:var(--ink);border-radius:28px 28px 0 0;padding:22px 22px calc(20px + var(--sab));text-align:center;animation:up .5s cubic-bezier(.2,1.2,.3,1)}
 @media(min-width:700px){.sheet{border-radius:28px}}
 @keyframes up{from{transform:translateY(60%);opacity:0}}
-.burst{width:120px;height:120px;margin:-70px auto 4px;display:block}
-.sheet h2{font-size:28px}.bigxp{font-size:52px;font-weight:700;color:var(--acc);margin:4px 0;line-height:1.1}
+.burst{width:84px;height:84px;margin:0 auto 2px;display:block}
+.shcode{text-align:left;margin:4px 0 6px}
+.shl{font-size:13px;font-weight:500;color:var(--mute);margin:10px 0 5px!important}
+.shcode pre{background:var(--code);color:var(--codeink);border-radius:12px;padding:10px 12px;margin:0;font-size:14px;line-height:1.55;max-height:150px;overflow:auto;white-space:pre}
+.shcode #shOut{color:#ffd43b}
+.sheet h2{font-size:26px}.sheet .bigxp{font-size:44px;font-weight:700;color:var(--acc);margin:4px 0;line-height:1.1}
 .sheet p{margin:0 0 10px;color:var(--mute)}
 .shbar{height:12px;border-radius:9px;background:var(--card);overflow:hidden;margin:14px 0 4px}.shbar i{display:block;height:100%;background:var(--sun);border-radius:9px;transition:width 1s cubic-bezier(.2,.8,.2,1)}
 .sheet .ra{flex-direction:column;margin-top:16px}.sheet .ra button{width:100%}
@@ -267,6 +271,7 @@ samp{background:var(--okb);color:var(--ok);padding:1px 7px;border-radius:6px}
   <h2 id="shT">Mission complete!</h2>
   <p class="bigxp" id="shXp">+0 XP</p>
   <p id="shMsg"></p>
+  <div class="shcode"><p class="shl">Your code</p><pre id="shSrc"></pre><p class="shl">What it printed</p><pre id="shOut"></pre></div>
   <div class="shbar"><i id="shFill"></i></div><p class="fine" id="shLv"></p>
   <div class="ra"><button class="run" id="shNext">Next mission</button><button class="ghost" id="shMap">Back to the trail</button></div>
 </div></div>
@@ -487,7 +492,7 @@ async function runCode(){if(running||cur===null)return;const m=M[cur],src=code.v
   if(r.err){const f=friendly(r.err),sp=document.createElement('span');sp.className='err';sp.textContent=(r.out?'\n':'')+f.raw;out.append(sp);return fail(f.msg,src,r,f.raw)}
   const lines=(r.out||'').split('\n').map(s=>s.replace(/\s+$/,'')).filter(s=>s!=='');
   const res=m.check({out:r.out||'',lines,vars,code:src});
-  res.ok?win(m):fail(res.msg,src,r)}
+  res.ok?win(m,src,r.out):fail(res.msg,src,r)}
 $('#runBtn').onclick=runCode;
 
 function fail(msg,src,r,raw){const el=$('#result');lastFail={msg,src,out:r.out||'',raw:raw||''};
@@ -505,17 +510,17 @@ async function askBuddy(){const m=M[cur],b=$('#buddyBtn'),t=$('#buddyTxt');if(!b
   b.disabled=false}
 
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
-function win(m){const x0=xp(),l0=level(x0),had=BADGES.filter(b=>b.ok()).map(b=>b.n),first=!S.done[m.id];
+function win(m,src,printed){const x0=xp(),l0=level(x0),had=BADGES.filter(b=>b.ok()).map(b=>b.n),first=!S.done[m.id];
   if(first)S.done[m.id]={at:Date.now(),hints:S.hints[m.id]||0};
   const t=today();if(!S.days.includes(t))S.days=[...S.days,t].sort().slice(-120);
   touch();renderStats();$('#mNum').textContent=`World 1 · Mission ${cur+1} of ${M.length} · done`;
   const x1=xp(),gained=x1-x0,l1=level(x1),next=M[cur+1],fresh=BADGES.filter(b=>b.ok()&&!had.includes(b.n));
   $('#shT').textContent=m.boss?'Boss beaten!':first?'Mission complete!':'Nice replay!';
   const notes=[];if(first&&!S.done[m.id].hints)notes.push('Includes the +5 no-hint bonus.');if(!first)notes.push('Replays count toward your streak today.');if(l1>l0)notes.push(`Level up! You're level ${l1} now.`);fresh.forEach(b=>notes.push(`New badge: ${b.n}.`));
-  $('#shMsg').textContent=notes.join(' ');$('#shLv').textContent=`Level ${l1}: ${50-x1%50} XP to level ${l1+1}`;
+  $('#shMsg').textContent=notes.join(' ');$('#shSrc').textContent=String(src||'').replace(/\s+$/,'');$('#shOut').textContent=String(printed||'').replace(/\s+$/,'')||'(nothing printed)';$('#shLv').textContent=`Level ${l1}: ${50-x1%50} XP to level ${l1+1}`;
   const fill=$('#shFill');fill.style.transition='none';fill.style.width=(l1>l0?0:(x0%50)/50*100)+'%';
   const nb=$('#shNext');nb.textContent=next?`Next: ${next.t}`:'See your trophies';nb.onclick=()=>go(next?next.id:'trophies');
-  $('#sheet').hidden=false;nb.focus();
+  $('#sheet').hidden=false;document.querySelector('.sheet').scrollTop=0;nb.focus({preventScroll:true});
   const xe=$('#shXp');if(reduce||!gained){xe.textContent=`+${gained} XP`}else{const t0=performance.now();const step=n=>{const k=Math.min(1,(n-t0)/700);xe.textContent=`+${Math.round(gained*k)} XP`;if(k<1)requestAnimationFrame(step)};requestAnimationFrame(step)}
   requestAnimationFrame(()=>requestAnimationFrame(()=>{fill.style.transition='';fill.style.width=(x1%50)/50*100+'%'}))}
 function closeSheet(){$('#sheet').hidden=true}
