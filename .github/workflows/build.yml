@@ -3,6 +3,11 @@ name: Build PyQuest APK
 on:
   push:
     branches: [main]
+    # Game-only changes reach phones by themselves (the app downloads the newest
+    # page), so they don't need a new APK.
+    paths-ignore:
+      - 'app/src/main/assets/pyquest/**'
+      - '**.md'
   workflow_dispatch:
 
 permissions:

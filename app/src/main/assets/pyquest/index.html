@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <title>PyQuest</title>
+<meta name="pyquest-version" content="3">
 <meta name="claude:search" content="PyQuest is a beginner Python coding game app. You follow a trail map of short missions, write real Python in a built-in editor, run it, and earn XP, levels, day streaks and trophies. App-style layout with bottom tabs on phones and a side rail on computers, in Python blue and yellow, like Duolingo for programming. Installs as a desktop app and syncs progress between phone and PC.">
 <script type="application/json" id="claude-artifacts-manifest">{"permissions":[]}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -172,7 +173,7 @@ button.chip{min-height:34px;color:#fff}
   <h2>Stats</h2>
   <div class="sts"><div><b id="stDone">0/7</b><span>Missions done</span></div><div><b id="stClean">0</b><span>No-hint clears</span></div><div><b id="stBest">0</b><span>Best streak</span></div></div>
   <h2>Apps</h2>
-  <div class="appcard"><p id="appTxt">Checking for the desktop app…</p><button class="run" id="instBtn" hidden>Install app</button></div>
+  <div class="appcard"><p id="appTxt">Checking for the desktop app…</p><button class="run" id="instBtn" hidden>Install app</button><button class="ghost" id="chkBtn" hidden>Check for updates</button></div>
   <p class="fine" id="sync">Progress is saved on this device.</p>
   <claude-share></claude-share>
 </div></main>
@@ -275,6 +276,13 @@ samp{background:var(--okb);color:var(--ok);padding:1px 7px;border-radius:6px}
   <div class="shbar"><i id="shFill"></i></div><p class="fine" id="shLv"></p>
   <div class="ra"><button class="run" id="shNext">Next mission</button><button class="ghost" id="shMap">Back to the trail</button></div>
 </div></div>
+<style>
+.upd{position:fixed;left:50%;transform:translateX(-50%);top:calc(66px + var(--sat));z-index:35;width:min(calc(100% - 24px),520px);display:flex;align-items:center;gap:10px;background:var(--sun);color:var(--sunk);border-radius:16px;padding:8px 6px 8px 16px;box-shadow:0 10px 30px rgba(0,0,0,.25);font-weight:500;animation:pop .45s cubic-bezier(.2,1.4,.4,1)}
+.upd span{flex:1;font-size:15px;line-height:1.3}
+.upd button{flex:none;background:var(--sunk);color:#fff;padding:0 16px;font-weight:700}
+.upd .x{background:transparent;color:var(--sunk);width:44px;padding:0;font-size:24px;font-weight:400}
+</style>
+<div class="upd" id="upd" role="status" hidden><span id="updTxt"></span><button id="updBtn"></button><button class="x" id="updX" aria-label="Dismiss">&times;</button></div>
 <div id="toast" role="status" hidden></div>
 
 <script>
@@ -564,7 +572,10 @@ async function connect(){if(!window.claude||!claude.use){setSync('local');return
 
 let instState='unavailable';
 async function renderInstall(){const btn=$('#instBtn'),top=$('#topInst'),txt=$('#appTxt');
-  if(window.PYQUEST_STANDALONE){txt.textContent="You're using the PyQuest Android app. Your progress is saved on this phone, and Python runs right on the phone too, even offline.";btn.hidden=true;top.hidden=true;return}
+  if(window.PYQUEST_STANDALONE){let v='';try{v=String(PyQuestNative.appVersion())}catch(e){}
+    txt.textContent=`You're using the PyQuest Android app${v?` (version ${v})`:''}. Progress is saved on this phone, Python runs on the phone even offline, and new missions download by themselves.`;
+    btn.hidden=true;top.hidden=true;const c=$('#chkBtn');c.hidden=!window.PyQuestNative;
+    c.onclick=()=>{c.disabled=true;c.textContent='Checking…';try{PyQuestNative.checkForUpdates()}catch(e){}setTimeout(()=>{c.disabled=false;c.textContent='Check for updates'},15000)};return}
   if(host){txt.textContent=`You're playing PyQuest inside ${coach()}. It explains your mistakes and keeps your progress in sync.`;btn.hidden=true;top.hidden=true;return}
   if(desk&&desk.window){txt.textContent="You're in the PyQuest desktop app. Your streak shows on its icon, and progress syncs with your phone.";btn.hidden=true;top.hidden=true;return}
   try{instState=desk&&desk.install?await desk.install.state():'unavailable'}catch(e){instState='unavailable'}
@@ -595,6 +606,19 @@ if(window.PyQuestHost)useHost(window.PyQuestHost);else{connect();setupDesktop();
 window.addEventListener('pyquesthost',()=>useHost(window.PyQuestHost));
 /* Phone back button (called by the Android app): close the sheet, then go back to the trail, then let the app exit. */
 window.pyquestBack=()=>{if(!$('#sheet').hidden){closeSheet();return true}if(location.hash.slice(1)){go('');return true}return false};
+/* Updates (called by the Android app): new game pages download by themselves; app updates install with one tap. */
+let updKind=null;
+const native=f=>()=>{try{PyQuestNative[f]()}catch(e){}};
+function showUpd(kind,text,label,act){if(updKind==='app'&&kind==='page')return;updKind=kind;
+  $('#updTxt').textContent=text;const b=$('#updBtn');b.hidden=!label;b.textContent=label||'';b.onclick=act||null;$('#upd').hidden=false;
+  const c=$('#chkBtn');c.disabled=false;c.textContent='Check for updates'}
+$('#updX').onclick=()=>{$('#upd').hidden=true};
+window.pyquestUpdateReady=()=>showUpd('page','New missions and fixes are ready.','Load',()=>location.reload());
+window.pyquestAppUpdate=n=>showUpd('app',`PyQuest 1.0.${Number(n)||''} is ready to install.`,'Update',native('installUpdate'));
+window.pyquestUpdateProgress=p=>showUpd('app',`Downloading the update… ${Math.max(0,Math.min(100,Number(p)||0))}%`);
+window.pyquestUpdateNote=t=>showUpd('app',String(t),'Update',native('installUpdate'));
+window.pyquestUpdateError=()=>showUpd('app',"The update didn't finish. Try again in a moment.",'Retry',native('installUpdate'));
+window.pyquestUpToDate=()=>{toast("You're on the latest version.");const c=$('#chkBtn');c.disabled=false;c.textContent='Check for updates'};
 }
 </script>
 </body>

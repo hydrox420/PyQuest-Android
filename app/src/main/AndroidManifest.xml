@@ -3,6 +3,8 @@
 
     <!-- Fonts, and Python itself if it wasn't bundled into this build. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Lets PyQuest install its own updates (Android asks you to confirm each one). -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <application
         android:allowBackup="true"
