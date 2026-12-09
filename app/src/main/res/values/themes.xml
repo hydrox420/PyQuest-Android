@@ -1,0 +1,7 @@
+<resources>
+    <style name="AppTheme" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/pyquest_blue</item>
+        <item name="android:colorPrimary">@color/pyquest_blue</item>
+        <item name="android:colorAccent">@color/pyquest_yellow</item>
+    </style>
+</resources>

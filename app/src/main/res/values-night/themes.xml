@@ -1,0 +1,8 @@
+<resources>
+    <!-- Dark theme: the game follows it and switches to its night colours. -->
+    <style name="AppTheme" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/pyquest_blue</item>
+        <item name="android:colorPrimary">@color/pyquest_blue</item>
+        <item name="android:colorAccent">@color/pyquest_yellow</item>
+    </style>
+</resources>

@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<title>PyQuest</title>
+<meta name="claude:search" content="PyQuest is a beginner Python coding game app. You follow a trail map of short missions, write real Python in a built-in editor, run it, and earn XP, levels, day streaks and trophies. App-style layout with bottom tabs on phones and a side rail on computers, in Python blue and yellow, like Duolingo for programming. Installs as a desktop app and syncs progress between phone and PC.">
+<script type="application/json" id="claude-artifacts-manifest">{"permissions":[]}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: upbeat coach; playful but tidy, like a shipped learning app
+   IDEA: a board-game trail map in an app shell: every mission a stop on the path, boss at the end
+   PICTURE: winding trail of mission stones over layered Python-blue hills, filling the Trail tab
+   COLOUR+TYPE: Python blue field, Python yellow for progress and the Run button, white ground; Lexend + JetBrains Mono
+   LAYOUT: app bar + bottom tabs on phones, side rail on wide screens; missions are pushed full screens */
+:root{--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);--sal:env(safe-area-inset-left,0px);--sar:env(safe-area-inset-right,0px);color-scheme:light dark;--bg:light-dark(#fff,#0f141a);--ink:light-dark(#14202b,#e9eef3);--mute:light-dark(#566472,#9db0c0);--card:light-dark(#f1f5f8,#18212b);--line:light-dark(#d9e1e8,#2b3744);--blue:light-dark(#2f6aa0,#1f4a72);--blue2:light-dark(#3d80bf,#2a5f90);--blue3:light-dark(#255985,#183c5e);--acc:light-dark(#2f6aa0,#8cc4f5);--sun:#ffd43b;--sunk:#2e2400;--ok:light-dark(#157a44,#4fd18f);--okb:light-dark(#e3f6ea,#153223);--bad:light-dark(#b93a0b,#ff9a70);--badb:light-dark(#fdece4,#3a1d12);--code:#0e1822;--codeink:#e4ecf3}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Lexend,system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
+h1,h2,h3{line-height:1.1;text-wrap:balance;margin:0}
+code,pre,samp,textarea{font-family:"JetBrains Mono",ui-monospace,Menlo,monospace}
+code{overflow-wrap:anywhere}pre{overflow-x:auto}
+button{font:inherit;color:inherit;cursor:pointer;min-height:44px;border-radius:12px;border:0}
+button:focus-visible,a:focus-visible,.editor:focus-within{outline:3px solid var(--sun);outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="i-flame" viewBox="0 0 24 24"><path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-5 3-6 0 2 1 3 2 3 0-4-1-6 1-9z" fill="#ffd43b"/><path d="M12 13c2 2 3 3 3 5a3 3 0 0 1-6 0c0-2 2-3 3-5z" fill="#ff8a3d"/></symbol>
+<symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="3" fill="currentColor"/><path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2.4"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-star" viewBox="0 0 24 24"><path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4-4.7-4.4 6.4-.8z" fill="currentColor"/></symbol>
+<symbol id="i-crown" viewBox="0 0 24 24"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z" fill="currentColor"/></symbol>
+<symbol id="i-trail" viewBox="0 0 24 24"><path d="M5 19c5 0 2-6 7-6s2-6 7-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="5" cy="19" r="2.7" fill="currentColor"/><circle cx="12" cy="13" r="2.7" fill="currentColor"/><circle cx="19" cy="7" r="2.7" fill="currentColor"/></symbol>
+<symbol id="i-trophy" viewBox="0 0 24 24"><path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v1a4 4 0 0 0 3.5 4M17 6h3v1a4 4 0 0 1-3.5 4M12 14v4M8 20.5h8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-me" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M4 21a8 8 0 0 1 16 0" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+<symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</svg>
+
+<style>
+.app{height:100dvh;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"bar" "view" "tabs"}
+.view{grid-area:view;overflow-y:auto;overscroll-behavior:contain}
+.bar{grid-area:bar;background:var(--blue);color:#fff;display:flex;align-items:center;gap:8px;padding:calc(8px + var(--sat)) max(14px,var(--sar)) 8px max(14px,var(--sal));min-height:58px;z-index:4}
+.mac.inapp .bar{padding-left:84px}
+.inapp .bar{-webkit-app-region:drag;app-region:drag}.inapp .bar button,.inapp .bar .chip{-webkit-app-region:no-drag;app-region:no-drag}
+.brand{display:flex;align-items:center;gap:9px;font-weight:700;font-size:19px;background:none;padding:0 4px 0 0;color:#fff}
+.stats{display:flex;align-items:center;gap:6px;margin-left:auto}
+.chip{display:flex;align-items:center;gap:7px;background:var(--blue3);border-radius:999px;padding:7px 12px;font-size:14px;font-weight:500;white-space:nowrap}
+.chip svg{width:18px;height:18px}
+button.chip{min-height:34px;color:#fff}
+.inst{background:var(--sun);color:var(--sunk)!important}
+.xpbar{width:clamp(44px,10vw,140px);height:9px;border-radius:9px;background:rgba(255,255,255,.22);overflow:hidden}
+.xpbar i{display:block;height:100%;width:0;background:var(--sun);border-radius:9px;transition:width .9s cubic-bezier(.2,.8,.2,1)}
+@media(max-width:480px){#xpTxt,.dl{display:none}.brand span{font-size:17px}}
+.tabs{grid-area:tabs;display:flex;justify-content:space-around;background:var(--bg);border-top:1px solid var(--line);padding:6px max(8px,var(--sar)) calc(6px + var(--sab)) max(8px,var(--sal));z-index:4}
+.tab{flex:1;max-width:150px;display:grid;justify-items:center;gap:3px;background:none;font-size:12px;font-weight:500;color:var(--mute);padding:4px 0;min-height:56px}
+.tab .pill{display:grid;place-items:center;width:58px;height:32px;border-radius:16px;transition:background .2s}
+.tab svg{width:24px;height:24px}
+.tab[aria-current=page]{color:var(--ink)}.tab[aria-current=page] .pill{background:color-mix(in srgb,var(--sun) 70%,transparent);color:var(--sunk)}
+.app.inmission .tabs{display:none}
+@media(min-width:900px){
+ .app{grid-template-columns:92px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);grid-template-areas:"bar bar" "tabs view"}
+ .tabs{flex-direction:column;justify-content:flex-start;gap:10px;border-top:0;border-right:1px solid var(--line);padding:18px 6px}
+ .tab{flex:none;max-width:none}
+ .app.inmission{grid-template-columns:minmax(0,1fr);grid-template-areas:"bar" "view"}}
+</style>
+<div class="app" id="app">
+<header class="bar">
+  <button class="brand" id="homeBtn" aria-label="PyQuest trail"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="14" fill="#ffd43b"/><path d="M6 19c5 0 4-9 9-9s4 9 9 9" fill="none" stroke="#2f6aa0" stroke-width="3.2" stroke-linecap="round"/></svg><span>PyQuest</span></button>
+  <div class="stats">
+    <button class="chip inst" id="topInst" hidden>Install<span class="dl">&nbsp;app</span></button>
+    <span class="chip" id="lvChip">Lv <b id="lvl">1</b><span class="xpbar"><i id="xpfill"></i></span><span id="xpTxt">0 XP</span></span>
+    <span class="chip" title="Days in a row you finished a mission"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-flame"/></svg><b id="streak">0</b></span>
+  </div>
+</header>
+<nav class="tabs" aria-label="Sections">
+  <button class="tab" data-v="trail" aria-current="page"><span class="pill"><svg aria-hidden="true"><use href="#i-trail"/></svg></span>Trail</button>
+  <button class="tab" data-v="trophies"><span class="pill"><svg aria-hidden="true"><use href="#i-trophy"/></svg></span>Trophies</button>
+  <button class="tab" data-v="me"><span class="pill"><svg aria-hidden="true"><use href="#i-me"/></svg></span>Me</button>
+</nav>
+
+<style>
+#vTrail{background:var(--blue);color:#fff}
+.trail{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;padding:20px max(16px,var(--sal)) 36px;max-width:1180px;margin:0 auto}
+@media(min-width:900px){.trail{grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);align-items:start;gap:40px;padding:32px 40px 48px}.tinfo{position:sticky;top:28px}}
+.wk{margin:0;color:#cfe0f0;font-size:15px}
+.tinfo h1{font-size:clamp(30px,4.4vw,46px);font-weight:700;line-height:1.05;margin:2px 0 8px}
+.wsub{color:#dce9f5;margin:0 0 18px;max-width:46ch}
+.card{background:var(--bg);color:var(--ink);border-radius:22px;padding:20px 22px;box-shadow:0 8px 0 var(--blue3)}
+.lbl{margin:0 0 4px;color:var(--mute);font-size:14px}
+.card h2{font-size:23px;margin-bottom:6px}
+#nextSub{margin:0 0 16px;color:var(--mute)}
+.card .run{width:100%}
+.map{position:relative;min-height:720px}
+.map>svg{position:absolute;inset:0;width:100%;height:100%}
+.node{position:absolute;transform:translate(-50%,-50%);width:66px;height:66px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:24px;background:var(--blue3);color:#8fb4d6;box-shadow:0 7px 0 rgba(0,0,0,.28),inset 0 3px 0 rgba(255,255,255,.16);padding:0}
+.node.done{background:var(--sun);color:var(--sunk);box-shadow:0 7px 0 #c9a412,inset 0 3px 0 rgba(255,255,255,.55)}
+.node.cur{background:#fff;color:#2f6aa0;box-shadow:0 7px 0 #b8cde0,inset 0 3px 0 #fff}
+.node.cur::after{content:"";position:absolute;inset:-10px;border-radius:50%;border:3px solid var(--sun);animation:pulse 1.8s ease-out infinite}
+.node.boss{width:84px;height:84px}.node svg{width:28px;height:28px}
+@keyframes pulse{from{transform:scale(.9);opacity:1}to{transform:scale(1.3);opacity:0}}
+.nlab{position:absolute;transform:translateY(-50%);font-weight:500;font-size:16px;line-height:1.2;width:max-content;max-width:40%;pointer-events:none;text-shadow:0 1px 0 rgba(0,0,0,.2)}
+.nlab small{display:block;color:#cfe0f0;font-size:13px;font-weight:400;margin-top:3px}
+</style>
+<main class="view" id="vTrail">
+  <div class="trail">
+    <div class="tinfo">
+      <p class="wk">World 1</p>
+      <h1>Print &amp; variables</h1>
+      <p class="wsub">Write real Python, run it, and clear each stop on the trail. <b id="prog">0 of 7 missions done.</b></p>
+      <div class="card"><p class="lbl">Next up</p><h2 id="nextTitle">Mission 1: Say hello</h2><p id="nextSub"></p><button class="run" id="contBtn" data-id="m1">Start playing</button></div>
+    </div>
+    <div class="map" id="map"></div>
+  </div>
+</main>
+
+<style>
+.page{max-width:900px;margin:0 auto;padding:24px max(16px,var(--sal)) 40px}
+.page h1{font-size:clamp(28px,4vw,40px);margin-bottom:6px}
+.page>p{color:var(--mute);margin:0 0 18px}
+.page h2{font-size:22px;margin:32px 0 6px}
+.badges{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,140px),1fr));gap:12px}
+.badges li{display:grid;justify-items:center;gap:4px;text-align:center;background:var(--card);border-radius:18px;padding:16px 10px;font-size:13px;line-height:1.3;color:var(--mute)}
+.badges b{color:var(--ink);font-size:15px;font-weight:500}
+.badges svg{width:62px;height:62px;color:var(--line)}
+.badges circle{fill:var(--bg);stroke:var(--line);stroke-width:2}.badges .in{fill:none;stroke-dasharray:3 4}
+.badges .got svg{color:#9a6b00}.badges .got circle{fill:var(--sun);stroke:#d9b000}
+.wl{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:10px}
+.wl li{display:flex;align-items:center;gap:14px;background:var(--card);border-radius:16px;padding:14px 16px}
+.wn{flex:none;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:var(--blue);color:#fff;font-weight:700;opacity:.6}
+.wl div{flex:1}.wl b{display:block;font-weight:500}.wl div span{color:var(--mute);font-size:14px}
+.wl svg{flex:none;width:20px;height:20px;color:var(--mute)}
+</style>
+<main class="view" id="vTrophies" hidden><div class="page">
+  <h1>Trophies</h1><p id="trCount">0 of 6 badges earned</p>
+  <ul class="badges" id="badges"></ul>
+  <h2>Coming next</h2><p class="fine">New worlds get added to this same app, so your XP, streak and trophies carry over.</p>
+  <ul class="wl" id="worlds"></ul>
+</div></main>
+
+<style>
+.lvhero{display:flex;align-items:center;gap:20px;background:var(--blue);color:#fff;border-radius:24px;padding:20px 22px}
+.ring{flex:none;width:118px;height:118px;position:relative}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:12}.ring .tr{stroke:var(--blue3)}.ring .pr{stroke:var(--sun);stroke-linecap:round;transition:stroke-dashoffset .9s}
+.ring b{position:absolute;inset:0;display:grid;place-items:center;font-size:34px;line-height:1}
+.ring small{display:block;font-size:13px;font-weight:400;color:#cfe0f0;text-align:center}
+.lvhero h2{font-size:24px;margin:0 0 4px}.lvhero p{margin:0;color:#dce9f5}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;max-width:360px}
+.cal i{aspect-ratio:1;border-radius:8px;background:var(--card);border:1px solid var(--line)}
+.cal i.on{background:var(--sun);border-color:#d9b000}.cal i.now{outline:2px solid var(--acc);outline-offset:1px}
+.sts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.sts div{background:var(--card);border-radius:16px;padding:14px}
+.sts b{display:block;font-size:26px;line-height:1.1}.sts span{color:var(--mute);font-size:13px}
+.appcard{display:flex;gap:16px;align-items:center;flex-wrap:wrap;background:var(--card);border-radius:18px;padding:16px 18px}
+.appcard p{flex:1 1 240px;margin:0}
+.fine{color:var(--mute);font-size:14px;margin:8px 0}
+.ghost{background:var(--card);border:1px solid var(--line);padding:0 16px;font-weight:500}
+.ghost:disabled{opacity:.5;cursor:default}
+.run{background:var(--sun);color:var(--sunk);font-weight:700;padding:0 26px;font-size:17px;box-shadow:0 4px 0 #c9a412}
+.run:active{transform:translateY(2px);box-shadow:0 2px 0 #c9a412}.run:disabled{opacity:.7;cursor:default}
+</style>
+<main class="view" id="vMe" hidden><div class="page">
+  <div class="lvhero"><div class="ring"><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="tr" cx="60" cy="60" r="52"/><circle class="pr" id="meRing" cx="60" cy="60" r="52" stroke-dasharray="326.7" stroke-dashoffset="326.7"/></svg><b><span><small>Level</small><span id="meLv">1</span></span></b></div>
+    <div><h2 id="meXp">0 XP</h2><p id="meNext">50 XP to level 2</p></div></div>
+  <h2>Last 4 weeks</h2><p class="fine">Yellow days are days you finished a mission. Today has the outline.</p>
+  <div class="cal" id="cal"></div>
+  <h2>Stats</h2>
+  <div class="sts"><div><b id="stDone">0/7</b><span>Missions done</span></div><div><b id="stClean">0</b><span>No-hint clears</span></div><div><b id="stBest">0</b><span>Best streak</span></div></div>
+  <h2>Apps</h2>
+  <div class="appcard"><p id="appTxt">Checking for the desktop app…</p><button class="run" id="instBtn" hidden>Install app</button></div>
+  <p class="fine" id="sync">Progress is saved on this device.</p>
+  <claude-share></claude-share>
+</div></main>
+
+<style>
+#vMission{display:flex;flex-direction:column}
+.mhead{position:sticky;top:0;z-index:3;background:var(--bg);border-bottom:1px solid var(--line);padding:10px max(14px,var(--sal)) 10px}
+.mrow{display:flex;align-items:center;gap:10px;max-width:1240px;margin:0 auto}
+.iconbtn{width:44px;flex:none;display:grid;place-items:center;background:var(--card)}.iconbtn svg{width:22px;height:22px}
+.mt{flex:1}.mt p{margin:0;color:var(--mute);font-size:13px}.mt h1{font-size:clamp(20px,3vw,28px)}
+.reward{background:var(--sun);color:var(--sunk);font-weight:700;border-radius:999px;padding:6px 13px;white-space:nowrap;font-size:14px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--card);border-radius:14px;padding:4px;margin:10px auto 0;max-width:1240px}
+.seg button{min-height:40px;border-radius:10px;background:none;font-weight:500;color:var(--mute)}
+.seg button[aria-selected=true]{background:var(--bg);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.14)}
+.mbody{flex:1;display:grid;gap:clamp(18px,3vw,40px);padding:18px max(14px,var(--sal)) 24px;max-width:1240px;width:100%;margin:0 auto;align-content:start}
+#vMission[data-panel=lesson] #pC,#vMission[data-panel=code] #pL{display:none}
+@media(min-width:900px){.seg{display:none}.mbody{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)}#vMission[data-panel] #pL,#vMission[data-panel] #pC{display:block}}
+.learn p{margin:0 0 12px;max-width:62ch}
+.learn pre,.hints pre{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:0 0 12px;font-size:15px}
+.learn code{background:var(--card);padding:1px 6px;border-radius:6px;font-size:.92em}
+samp{background:var(--okb);color:var(--ok);padding:1px 7px;border-radius:6px}
+.task{background:color-mix(in srgb,var(--sun) 24%,var(--bg));border-radius:16px;padding:16px 18px;margin:18px 0 6px}
+.task h3{font-size:17px;margin-bottom:6px}.task p{margin:0;font-weight:500}
+.tmini{background:color-mix(in srgb,var(--sun) 24%,var(--bg));border-radius:14px;padding:10px 14px;margin:0 0 12px;font-size:15px;font-weight:500}
+@media(min-width:900px){.tmini{display:none}}
+.hints ol{padding-left:22px;margin:0 0 12px}.hints li{margin-bottom:8px}
+.editor{display:grid;grid-template-columns:auto minmax(0,1fr);background:var(--code);border-radius:16px;overflow:hidden;height:clamp(190px,34dvh,340px)}
+.gut,#code{font:16px/1.6 "JetBrains Mono",ui-monospace,Menlo,monospace;padding:14px 0}
+.gut{color:#5a7085;text-align:right;white-space:pre;overflow:hidden;padding-inline:12px 10px;user-select:none;border-right:1px solid #1d2c3a}
+#code{background:transparent;color:var(--codeink);border:0;outline:0;resize:none;padding-inline:12px;tab-size:4;caret-color:#ffd43b;white-space:pre;width:100%;height:100%}
+.keys{display:flex;gap:6px;overflow-x:auto;padding:10px 0;scrollbar-width:thin}
+.keys button{flex:none;min-width:46px;background:var(--card);border:1px solid var(--line);font:500 16px "JetBrains Mono",monospace;padding:0 10px}
+.eng{color:var(--mute);font-size:14px;margin:0 0 8px}
+.console{background:var(--code);color:var(--codeink);border-radius:16px;overflow:hidden}
+.ctitle{padding:8px 14px;font-size:13px;color:#8aa0b4;border-bottom:1px solid #1d2c3a}
+#out{margin:0;padding:12px 14px;min-height:62px;font-size:15px;white-space:pre-wrap;overflow-wrap:anywhere}
+#out.dim{color:#7d93a8}#out .err{color:#ff9a70}
+.result{margin-top:14px;border-radius:16px;padding:16px 18px;background:var(--badb)}
+.result h3{font-size:20px;margin-bottom:6px;color:var(--bad)}.result p{margin:0 0 12px}
+.ra{display:flex;gap:10px;flex-wrap:wrap}
+.buddy{margin:12px 0 0!important;padding:12px 14px;background:var(--bg);border-radius:12px;border:1px solid var(--line)}
+.mfoot{position:sticky;bottom:0;z-index:3;background:var(--bg);border-top:1px solid var(--line);padding:10px max(14px,var(--sar)) calc(10px + var(--sab)) max(14px,var(--sal))}
+.mfoot .mrow{justify-content:flex-end}
+.mfoot button{display:inline-flex;align-items:center;justify-content:center;min-height:50px}
+.mfoot .run,.mfoot #startBtn{flex:1;max-width:340px}
+#vMission[data-panel=lesson] .mfoot .onCode,#vMission[data-panel=code] .mfoot .onLesson{display:none}
+@media(min-width:900px){#vMission[data-panel] .mfoot .onCode{display:inline-flex}#vMission[data-panel] .mfoot .onLesson{display:none}}
+.pop{animation:pop .45s cubic-bezier(.2,1.4,.4,1)}@keyframes pop{from{transform:scale(.94);opacity:0}}
+</style>
+<section class="view" id="vMission" data-panel="lesson" hidden>
+  <div class="mhead">
+    <div class="mrow"><button class="iconbtn" id="backBtn" aria-label="Back to trail"><svg aria-hidden="true"><use href="#i-back"/></svg></button>
+      <div class="mt"><p id="mNum">World 1 · Mission 1 of 7</p><h1 id="mTitle">Say hello</h1></div><span class="reward" id="mXp">+10 XP</span></div>
+    <div class="seg" role="tablist"><button role="tab" id="segL" aria-selected="true">Lesson</button><button role="tab" id="segC" aria-selected="false">Code</button></div>
+  </div>
+  <div class="mbody">
+    <div id="pL"><div class="learn" id="mLearn"></div><div class="task"><h3>Your mission</h3><p id="mTask"></p></div><p class="fine">Finish without hints for +5 bonus XP.</p></div>
+    <div id="pC">
+      <p class="tmini" id="mTask2"></p>
+      <div class="hints"><ol id="hintList"></ol></div>
+      <div class="editor"><div class="gut" id="gut" aria-hidden="true">1</div><textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" aria-label="Python code editor"></textarea></div>
+      <div class="keys" id="keys" aria-label="Quick keys"></div>
+      <p class="eng" id="eng"></p>
+      <div class="console"><div class="ctitle">Output</div><pre id="out" class="dim">Press Run to see what your code prints.</pre></div>
+      <div id="result" class="result" hidden></div>
+    </div>
+  </div>
+  <div class="mfoot"><div class="mrow">
+    <button class="ghost onCode" id="hintBtn">Hint</button><button class="ghost onCode" id="resetBtn">Reset</button>
+    <button class="run onCode" id="runBtn">Run code</button>
+    <button class="run onLesson" id="startBtn">Start coding</button>
+  </div></div>
+</section>
+</div>
+
+<style>
+.scrim{position:fixed;inset:0;z-index:30;background:rgba(8,16,24,.55);display:grid;align-items:end;justify-items:center}
+@media(min-width:700px){.scrim{align-items:center}}
+.sheet{width:min(100%,460px);background:var(--bg);color:var(--ink);border-radius:28px 28px 0 0;padding:26px 24px calc(22px + var(--sab));text-align:center;animation:up .5s cubic-bezier(.2,1.2,.3,1)}
+@media(min-width:700px){.sheet{border-radius:28px}}
+@keyframes up{from{transform:translateY(60%);opacity:0}}
+.burst{width:120px;height:120px;margin:-70px auto 4px;display:block}
+.sheet h2{font-size:28px}.bigxp{font-size:52px;font-weight:700;color:var(--acc);margin:4px 0;line-height:1.1}
+.sheet p{margin:0 0 10px;color:var(--mute)}
+.shbar{height:12px;border-radius:9px;background:var(--card);overflow:hidden;margin:14px 0 4px}.shbar i{display:block;height:100%;background:var(--sun);border-radius:9px;transition:width 1s cubic-bezier(.2,.8,.2,1)}
+.sheet .ra{flex-direction:column;margin-top:16px}.sheet .ra button{width:100%}
+#toast{position:fixed;left:50%;bottom:calc(92px + var(--sab));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 20px;border-radius:14px;font-weight:500;z-index:40;box-shadow:0 10px 30px rgba(0,0,0,.25);max-width:calc(100vw - 32px)}
+#toast.show{animation:pop .45s cubic-bezier(.2,1.4,.4,1)}
+</style>
+<div class="scrim" id="sheet" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="shT">
+  <svg class="burst" viewBox="0 0 120 120" aria-hidden="true"><g stroke="#ffd43b" stroke-width="5" stroke-linecap="round"><path d="M60 6v14M60 100v14M6 60h14M100 60h14M22 22l10 10M88 88l10 10M98 22L88 32M32 88L22 98"/></g><circle cx="60" cy="60" r="34" fill="#2f6aa0"/><circle cx="60" cy="60" r="34" fill="none" stroke="#fff" stroke-width="3" opacity=".5"/><use href="#i-star" x="40" y="40" width="40" height="40" color="#ffd43b"/></svg>
+  <h2 id="shT">Mission complete!</h2>
+  <p class="bigxp" id="shXp">+0 XP</p>
+  <p id="shMsg"></p>
+  <div class="shbar"><i id="shFill"></i></div><p class="fine" id="shLv"></p>
+  <div class="ra"><button class="run" id="shNext">Next mission</button><button class="ghost" id="shMap">Back to the trail</button></div>
+</div></div>
+<div id="toast" role="status" hidden></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const no=msg=>({ok:false,msg});
+const show=v=>v[0]==='str'?`the text "${v[1]}"`:String(v[1]);
+function expectLines(r,exp){
+  const got=r.lines;
+  if(!got.length)return no('Nothing was printed. Did you use print()?');
+  for(let i=0;i<exp.length;i++){const g=got[i],e=exp[i];
+    if(g===undefined)return no(`Line ${i+1} is missing. It should say: ${e}`);
+    if(g!==e){
+      if(g.toLowerCase()===e.toLowerCase())return no(`So close! Line ${i+1} has different capital letters. Expected "${e}" but got "${g}".`);
+      if(g.replace(/[^a-z0-9]/gi,'').toLowerCase()===e.replace(/[^a-z0-9]/gi,'').toLowerCase())return no(`Almost! Check the punctuation and spaces on line ${i+1}. Expected "${e}" but got "${g}".`);
+      return no(`Line ${i+1} should be "${e}", but your code printed "${g}".`)}}
+  if(got.length>exp.length)return no(`There are extra lines. Only ${exp.length} line${exp.length>1?'s':''} should print.`);
+  return{ok:true}}
+const M=[
+{id:'m1',t:'Say hello',xp:10,
+ learn:`<p><code>print()</code> makes Python show something on the screen. Text goes inside quotes, and the quotes don't show up in the output.</p><pre>print("Hi there")</pre><p>Output: <samp>Hi there</samp></p>`,
+ task:'Make Python print exactly: Hello, world!',start:'# Write your code below this line\n',
+ hints:['Start with print( and end with ).','Text needs quotes around it, like print("...")','print("Hello, world!")'],
+ check:r=>expectLines(r,['Hello, world!'])},
+{id:'m2',t:'Stack the lines',xp:10,
+ learn:`<p>Each <code>print()</code> starts a new line. Python runs your code from top to bottom, one line at a time.</p><pre>print("one")\nprint("two")</pre><p>Output: <samp>one</samp> then <samp>two</samp> on the next line.</p>`,
+ task:'Print three lines, in this order: Ready, then Set, then Code!',
+ hints:['You need three print() lines.','The first line is print("Ready")','print("Ready")\nprint("Set")\nprint("Code!")'],
+ check:r=>expectLines(r,['Ready','Set','Code!'])},
+{id:'m3',t:'Money math',xp:15,
+ learn:`<p>Python is a calculator too. Numbers don't need quotes. Use <code>+</code> and <code>-</code>, <code>*</code> for times, and <code>/</code> to divide.</p><pre>print(7 * 3)</pre><p>Output: <samp>21</samp>. If you write <code>print("7 * 3")</code> with quotes, you just get the text back.</p>`,
+ task:'Saving $25 a week for 52 weeks: how much is that? Let Python do the math by printing 25 times 52.',
+ hints:['Times is * in Python.','No quotes around math, or Python treats it as text.','print(25 * 52)'],
+ check:r=>/25\s*\*\s*52|52\s*\*\s*25/.test(r.code)?expectLines(r,['1300']):no('Let Python do the multiplying: put 25 * 52 inside print().')},
+{id:'m4',t:'Name a box',xp:15,
+ learn:`<p>A <b>variable</b> is a name that holds a value, like a labeled box. You make one with <code>=</code>.</p><pre>coins = 10\nprint(coins)</pre><p>Output: <samp>10</samp>. There are no quotes around <code>coins</code> in print, because you want what's in the box, not the word "coins".</p>`,
+ task:'Make a variable called savings that holds 500, then print it.',
+ hints:['The first line is savings = 500','Then print the variable, without quotes.','savings = 500\nprint(savings)'],
+ check:r=>{const v=r.vars.savings;if(!v)return no("I can't find a variable named savings. Check the spelling (all lowercase).");if(v[1]!==500)return no(`savings holds ${show(v)}, but it should hold the number 500 (no quotes).`);return expectLines(r,['500'])}},
+{id:'m5',t:'Pay it down',xp:20,
+ learn:`<p>Variables can change. Python works out the right side of <code>=</code> first, then stores the answer back in the box.</p><pre>coins = 10\ncoins = coins + 5\nprint(coins)</pre><p>Output: <samp>15</samp></p>`,
+ task:'Start with debt = 2000. Make a $250 payment by subtracting 250 from debt (use debt on both sides of the =). Then print debt.',start:'debt = 2000\n',
+ hints:['The middle line looks like: debt = debt - ...','Put print(debt) on the last line.','debt = 2000\ndebt = debt - 250\nprint(debt)'],
+ check:r=>{if(!/debt\s*(-=\s*250|=\s*debt\s*-\s*250)/.test(r.code))return no('Change the variable itself: write debt = debt - 250.');const v=r.vars.debt;if(!v||v[1]!==1750)return no(`debt should end up as 1750${v?`, but it's ${show(v)}`:''}.`);return expectLines(r,['1750'])}},
+{id:'m6',t:'Words + numbers',xp:20,
+ learn:`<p>To drop variables into text, put an <code>f</code> before the quotes and wrap each variable in <code>{ }</code>. That's called an f-string.</p><pre>name = "Mo"\ncoins = 3\nprint(f"{name} has {coins} coins")</pre><p>Output: <samp>Mo has 3 coins</samp></p>`,
+ task:'Using the two variables already in the editor, print: The headphones cost $60. Use an f-string so the word and the number come from {item} and {price}.',start:'item = "headphones"\nprice = 60\n',
+ hints:['Start with print(f"The ...','Put {item} where headphones goes, and {price} right after the $.','print(f"The {item} cost ${price}")'],
+ check:r=>(/\{\s*item\s*\}/.test(r.code)&&/\{\s*price\s*\}/.test(r.code))?expectLines(r,['The headphones cost $60']):no('Use {item} and {price} inside an f-string instead of typing the words yourself.')},
+{id:'m7',t:'Boss: savings goal',xp:40,boss:true,
+ learn:`<p>Boss time. You'll use everything so far, plus one new trick: <code>//</code> divides and drops the decimal.</p><pre>print(10 / 4)    # 2.5\nprint(10 // 4)   # 2</pre><p>Anything after <code>#</code> is a comment. Python skips it; it's a note for you.</p>`,
+ task:'Make goal = 1200 and per_week = 50. Work out weeks by dividing goal by per_week with //. Then use an f-string to print: 24 weeks to reach $1200',start:'# Savings goal calculator\n',
+ hints:['You need three variables: goal, per_week, then weeks = goal // per_week','Print with f"{weeks} weeks to reach ${goal}"','goal = 1200\nper_week = 50\nweeks = goal // per_week\nprint(f"{weeks} weeks to reach ${goal}")'],
+ check:r=>{for(const[k,val]of[['goal',1200],['per_week',50]]){const v=r.vars[k];if(!v)return no(`Make a variable called ${k}.`);if(v[1]!==val)return no(`${k} should be ${val}, but it's ${show(v)}.`)}
+  if(!/weeks\s*=.*goal.*per_week/.test(r.code))return no('Work weeks out from the other two: weeks = goal // per_week.');
+  const w=r.vars.weeks;if(!w)return no('Make a variable called weeks.');if(w[0]==='float')return no('weeks came out as 24.0. Use // instead of / to drop the decimal.');
+  return expectLines(r,['24 weeks to reach $1200'])}}];
+const WORLDS=[['Decisions','if, elif and else: make your code choose'],['Loops','for and while: repeat without retyping'],['Lists','Keep many values in one place'],['Functions','Package up code you can reuse'],['Boss world: debt payoff planner','Build a real tool from everything so far']];
+
+const KEY='pyquest.v1';
+const blank=()=>({v:1,done:{},days:[],code:{},hints:{}});
+function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.v===1)return Object.assign(blank(),s)}catch(e){}return blank()}
+function saveLocal(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+let S=load();
+const fmt=t=>t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0');
+const today=()=>fmt(new Date());
+const shift=(s,n)=>{const[y,m,d]=s.split('-').map(Number);return fmt(new Date(y,m-1,d+n))};
+function streak(){const set=new Set(S.days);let d=today();if(!set.has(d))d=shift(d,-1);let n=0;while(set.has(d)){n++;d=shift(d,-1)}return n}
+function maxStreak(){let best=0,run=0,prev=null;for(const d of[...S.days].sort()){run=prev&&shift(prev,1)===d?run+1:1;best=Math.max(best,run);prev=d}return best}
+const xp=()=>M.reduce((a,m)=>{const d=S.done[m.id];return a+(d?m.xp+(d.hints?0:5):0)},0);
+const level=x=>1+Math.floor(x/50);
+const curIdx=()=>{const i=M.findIndex(m=>!S.done[m.id]);return i<0?M.length:i};
+const doneCount=()=>M.filter(m=>S.done[m.id]).length;
+const BADGES=[
+ {n:'First words',d:'Finish mission 1',ok:()=>!!S.done.m1},
+ {n:'Clean coder',d:'3 missions, no hints',ok:()=>Object.values(S.done).filter(d=>!d.hints).length>=3},
+ {n:'Level 3',d:'Earn 100 XP',ok:()=>xp()>=100},
+ {n:'Boss beaten',d:'Clear World 1',ok:()=>!!S.done.m7},
+ {n:'On a roll',d:'3-day streak',ok:()=>maxStreak()>=3},
+ {n:'Week strong',d:'7-day streak',ok:()=>maxStreak()>=7}];
+
+let desk=null;
+function renderStats(){const x=xp(),l=level(x),s=streak();
+  $('#lvl').textContent=l;$('#xpTxt').textContent=x+' XP';$('#xpfill').style.width=(x%50)/50*100+'%';
+  $('#lvChip').title=`Level ${l}: ${50-x%50} XP to level ${l+1}`;$('#streak').textContent=s;
+  if(desk&&desk.app)desk.app.dock.setBadge(s?String(s):'').catch(()=>{})}
+
+const map=$('#map');
+function drawMap(){
+  const W=map.clientWidth;if(!W)return;
+  const R=100,top=60,H=top+R*(M.length-1)+76;map.style.height=H+'px';
+  const ci=curIdx();
+  const pts=M.map((m,i)=>({x:m.boss?W*.5:W*(i%2?.72:.28),y:top+i*R}));
+  const path=a=>a.map((p,i)=>i?`C${a[i-1].x} ${a[i-1].y+R*.55} ${p.x} ${p.y-R*.55} ${p.x} ${p.y}`:`M${p.x} ${p.y}`).join('');
+  let hills='';
+  pts.forEach((p,i)=>{const cx=p.x<W/2?W*1.02:-W*.02,cy=p.y+26;
+    hills+=`<ellipse cx="${cx}" cy="${cy}" rx="${W*.2}" ry="54" fill="var(--blue2)" opacity=".55"/><ellipse cx="${cx}" cy="${cy+30}" rx="${W*.13}" ry="34" fill="var(--blue3)" opacity=".55"/>`;
+    hills+=`<circle cx="${(p.x<W/2?.9:.1)*W+(i%3)*8}" cy="${p.y-30}" r="2.5" fill="#fff" opacity=".35"/>`});
+  const full=path(pts),reached=pts.slice(0,Math.min(ci,M.length-1)+1);
+  const fade=innerWidth>=900;
+  let h=`<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${fade?`<defs><linearGradient id="hf"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".14" stop-color="#fff"/><stop offset=".86" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><mask id="hm"><rect width="${W}" height="${H}" fill="url(#hf)"/></mask></defs><g mask="url(#hm)">${hills}</g>`:hills}<path d="${full}" fill="none" stroke="rgba(0,0,0,.22)" stroke-width="18" stroke-linecap="round" transform="translate(0 6)"/><path d="${full}" fill="none" stroke="var(--blue3)" stroke-width="18" stroke-linecap="round"/><path d="${full}" fill="none" stroke="rgba(255,255,255,.5)" stroke-width="3.5" stroke-dasharray="1 12" stroke-linecap="round"/>${reached.length>1?`<path d="${path(reached)}" fill="none" stroke="#ffd43b" stroke-width="8" stroke-linecap="round"/>`:''}</svg>`;
+  M.forEach((m,i)=>{const p=pts[i],st=S.done[m.id]?'done':i===ci?'cur':'lock';
+    const icon=st==='done'?'<svg><use href="#i-check"/></svg>':st==='lock'?'<svg><use href="#i-lock"/></svg>':m.boss?'<svg><use href="#i-crown"/></svg>':i+1;
+    h+=`<button class="node ${st}${m.boss?' boss':''}" style="left:${p.x}px;top:${p.y}px" data-i="${i}" aria-label="Mission ${i+1}: ${esc(m.t)}${st==='lock'?', locked':st==='done'?', done':''}">${icon}</button>`;
+    const off=m.boss?60:50,right=p.x<=W/2;
+    h+=`<div class="nlab" style="top:${p.y}px;${right?`left:${p.x+off}px`:`right:${W-p.x+off}px;text-align:right`}">${esc(m.t)}<small>${st==='done'?(S.done[m.id].hints?'Done':'Done, no hints'):'+'+m.xp+' XP'}</small></div>`});
+  map.innerHTML=h}
+let lastW=0;const mapRO=new ResizeObserver(()=>{if(map.clientWidth!==lastW){lastW=map.clientWidth;drawMap()}});mapRO.observe(map);
+map.addEventListener('click',e=>{const b=e.target.closest('.node');if(!b)return;const i=+b.dataset.i,ci=curIdx();if(i>ci){toast(`Finish mission ${ci+1} first to unlock this one.`);return}go(M[i].id)});
+function renderNext(){const ci=curIdx(),b=$('#contBtn');
+  $('#prog').textContent=`${doneCount()} of ${M.length} missions done.`;
+  if(ci>=M.length){$('#nextTitle').textContent='World 1 cleared!';$('#nextSub').textContent='Replay any mission to keep your streak alive while World 2 is on its way.';b.textContent='Replay mission 1';b.dataset.id='m1';return}
+  const m=M[ci];$('#nextTitle').textContent=`Mission ${ci+1}: ${m.t}`;$('#nextSub').textContent=m.task;
+  b.textContent=ci===0&&!Object.keys(S.code).length?'Start playing':'Continue';b.dataset.id=m.id}
+
+function renderTrophies(){const got=BADGES.filter(b=>b.ok()).length;$('#trCount').textContent=`${got} of ${BADGES.length} badges earned`;
+  $('#badges').innerHTML=BADGES.map(b=>`<li class="${b.ok()?'got':''}"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21"/><circle class="in" cx="24" cy="24" r="15"/><use href="#i-star" x="13" y="13" width="22" height="22"/></svg><b>${esc(b.n)}</b><span>${esc(b.d)}</span></li>`).join('')}
+$('#worlds').innerHTML=WORLDS.map((w,i)=>`<li><span class="wn">${i+2}</span><div><b>${esc(w[0])}</b><span>${esc(w[1])}</span></div><svg aria-label="Locked"><use href="#i-lock"/></svg></li>`).join('');
+const RING=2*Math.PI*52;
+function renderMe(){const x=xp(),l=level(x);$('#meLv').textContent=l;$('#meRing').style.strokeDashoffset=String(RING*(1-(x%50)/50));
+  $('#meXp').textContent=`${x} XP`;$('#meNext').textContent=`${50-x%50} XP to level ${l+1}`;
+  const set=new Set(S.days),t=today();let c='';for(let k=27;k>=0;k--){const d=shift(t,-k);c+=`<i class="${set.has(d)?'on':''}${k?'':' now'}" title="${d}"></i>`}$('#cal').innerHTML=c;
+  $('#stDone').textContent=`${doneCount()}/${M.length}`;$('#stClean').textContent=Object.values(S.done).filter(d=>!d.hints).length;$('#stBest').textContent=maxStreak();renderInstall()}
+
+const app=$('#app'),VIEWS={trail:$('#vTrail'),trophies:$('#vTrophies'),me:$('#vMe'),mission:$('#vMission')};
+let cur=null,view='trail';
+function showView(n){view=n;for(const[k,el]of Object.entries(VIEWS))el.hidden=k!==n;app.classList.toggle('inmission',n==='mission');
+  document.querySelectorAll('.tab').forEach(t=>t.dataset.v===n?t.setAttribute('aria-current','page'):t.removeAttribute('aria-current'));VIEWS[n].scrollTop=0}
+function go(id){if(location.hash.slice(1)===id)route();else location.hash=id}
+function route(){const id=location.hash.slice(1),i=M.findIndex(m=>m.id===id);
+  if(i>=0&&i<=curIdx())return openMission(i);
+  cur=null;if(id==='trophies'){showView('trophies');renderTrophies()}else if(id==='me'){showView('me');renderMe()}else{showView('trail');lastW=map.clientWidth;drawMap();renderNext()}}
+function refresh(){renderStats();if(view==='trail'){drawMap();renderNext()}else if(view==='trophies')renderTrophies();else if(view==='me')renderMe()}
+window.addEventListener('hashchange',()=>{closeSheet();route()});
+document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>go(t.dataset.v==='trail'?'':t.dataset.v));
+$('#homeBtn').onclick=()=>go('');$('#backBtn').onclick=()=>go('');$('#contBtn').onclick=e=>go(e.currentTarget.dataset.id);
+
+const vM=$('#vMission'),code=$('#code'),gut=$('#gut');
+function setPanel(p){vM.dataset.panel=p;$('#segL').setAttribute('aria-selected',p==='lesson');$('#segC').setAttribute('aria-selected',p==='code');vM.scrollTop=0}
+$('#segL').onclick=()=>setPanel('lesson');$('#segC').onclick=()=>setPanel('code');$('#startBtn').onclick=()=>setPanel('code');
+function gutter(){gut.textContent=Array.from({length:code.value.split('\n').length},(_,i)=>i+1).join('\n');gut.scrollTop=code.scrollTop}
+function openMission(i){const m=M[i];cur=i;showView('mission');
+  $('#mNum').textContent=`World 1 · Mission ${i+1} of ${M.length}${S.done[m.id]?' · done':''}`;
+  $('#mTitle').textContent=m.t;$('#mXp').textContent=`+${m.xp} XP`;$('#mLearn').innerHTML=m.learn;$('#mTask').textContent=m.task;$('#mTask2').textContent=m.task;
+  code.value=S.code[m.id]?S.code[m.id].src:(m.start||'');gutter();renderHints();
+  const out=$('#out');out.className='dim';out.textContent='Press Run to see what your code prints.';$('#result').hidden=true;
+  setPanel(S.code[m.id]||S.done[m.id]?'code':'lesson');startEngine()}
+function renderHints(){const m=M[cur],n=S.hints[m.id]||0,ol=$('#hintList');
+  ol.replaceChildren(...m.hints.slice(0,n).map((h,j)=>{const li=document.createElement('li');if(j===m.hints.length-1){li.append('Answer:');const p=document.createElement('pre');p.textContent=h;li.append(p)}else li.textContent=h;return li}));
+  const b=$('#hintBtn');b.disabled=n>=m.hints.length;b.textContent=n?`Hint ${Math.min(n+1,m.hints.length)}/${m.hints.length}`:'Hint'}
+function useHint(){const m=M[cur];S.hints[m.id]=Math.min((S.hints[m.id]||0)+1,m.hints.length);touch();renderHints();setPanel('code');toast('Hint added above your code.')}
+$('#hintBtn').onclick=useHint;
+
+let dt;function saveDraft(){clearTimeout(dt);const id=M[cur].id;dt=setTimeout(()=>{S.code[id]={t:Date.now(),src:code.value};touch()},700)}
+function ins(t,back){const s=code.selectionStart;code.setRangeText(t,s,code.selectionEnd,'end');if(back)code.selectionStart=code.selectionEnd=s+t.length-back;code.focus();gutter();saveDraft()}
+const KEYS=[['Tab','    '],['( )','()',1],['" "','""',1],["' '","''",1],['=','='],['+','+'],['-','-'],['*','*'],['/','/'],['{ }','{}',1],[':',':'],['_','_'],['#','#'],['$','$']];
+$('#keys').innerHTML=KEYS.map((k,i)=>`<button type="button" data-k="${i}" aria-label="Insert ${esc(k[0]==='Tab'?'indent':k[0])}">${esc(k[0])}</button>`).join('');
+$('#keys').addEventListener('pointerdown',e=>{if(e.target.closest('button'))e.preventDefault()});
+$('#keys').addEventListener('click',e=>{const b=e.target.closest('button');if(b){const k=KEYS[b.dataset.k];ins(k[1],k[2])}});
+let escNext=false;
+code.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){escNext=true;return}
+  if(e.key==='Tab'&&!e.shiftKey&&!escNext){e.preventDefault();ins('    ')}
+  else if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();runCode()}
+  else if(e.key==='Enter'){const line=code.value.slice(0,code.selectionStart).split('\n').pop(),ind=line.match(/^ */)[0]+(line.trimEnd().endsWith(':')?'    ':'');if(ind){e.preventDefault();ins('\n'+ind)}}
+  escNext=false});
+code.addEventListener('input',()=>{gutter();saveDraft()});
+code.addEventListener('scroll',()=>{gut.scrollTop=code.scrollTop});
+let resetArm=0;$('#resetBtn').onclick=e=>{const b=e.currentTarget;if(Date.now()-resetArm>3000){resetArm=Date.now();b.textContent='Tap again';setTimeout(()=>b.textContent='Reset',3000);return}resetArm=0;b.textContent='Reset';code.value=M[cur].start||'';gutter();saveDraft()};
+
+const PY=window.PYQUEST_PYODIDE_URL||'https://cdn.jsdelivr.net/pyodide/v0.27.2/full/';
+const VARS="__import__('json').dumps({k:[type(v).__name__,v if isinstance(v,(int,float,str,bool)) and v==v else repr(v)] for k,v in list(globals().items()) if not k.startswith('_') and not callable(v) and type(v).__name__!='module'},default=str)";
+async function runIn(py,code){const out=[];py.setStdout({batched:s=>out.push(s)});py.setStderr({batched:s=>out.push(s)});const g=py.toPy({});let err=null,vars='{}';try{await py.runPythonAsync(code,{globals:g})}catch(x){err=String(x&&x.message||x)}try{vars=py.runPython(VARS,{globals:g})}catch(x){}g.destroy();return{out:out.join('\n'),err,vars}}
+function workerBoot(){let py=null;const ready=(async()=>{try{importScripts(PYURL+'pyodide.js');py=await loadPyodide({indexURL:PYURL});postMessage({t:'ready'})}catch(e){postMessage({t:'fail',m:String(e)})}})();
+  self.onmessage=async e=>{await ready;if(!py)return;const r=await runIn(py,e.data.code);r.t='done';r.id=e.data.id;postMessage(r)}}
+const eng={w:null,main:null,ready:null,cb:{},seq:0,state:'idle'};
+function setEngine(s){eng.state=s;$('#eng').textContent={idle:'',loading:'Loading Python… about 10 MB the first time, then it is cached.',ready:'Python ready. Tip: Ctrl+Enter runs your code.',running:'Running…',fail:"Python couldn't load. Check your connection and press Run again."}[s]}
+function loadMain(){return new Promise(res=>{const boot=async()=>{try{eng.main=await loadPyodide({indexURL:PY});res(true)}catch(e){res(false)}};if(window.loadPyodide)return boot();const s=document.createElement('script');s.src=PY+'pyodide.js';s.onload=boot;s.onerror=()=>res(false);document.head.appendChild(s)})}
+function startEngine(){if(eng.ready)return eng.ready;setEngine('loading');
+  eng.ready=new Promise(res=>{let settled=false;
+    const done=ok=>{if(settled)return;settled=true;if(ok)setEngine('ready');else{eng.ready=null;setEngine('fail')}res(ok)};
+    const fallback=()=>{if(settled)return;if(eng.w){eng.w.terminate();eng.w=null}loadMain().then(done)};
+    try{const src=`const PYURL=${JSON.stringify(PY)};const VARS=${JSON.stringify(VARS)};${runIn};(${workerBoot})();`;
+      const w=new Worker(URL.createObjectURL(new Blob([src],{type:'text/javascript'})));eng.w=w;
+      w.onmessage=e=>{const d=e.data;if(d.t==='ready')done(true);else if(d.t==='fail')fallback();else if(d.t==='done'){const f=eng.cb[d.id];delete eng.cb[d.id];if(f)f(d)}};
+      w.onerror=e=>{if(!settled){e.preventDefault();fallback()}}}catch(x){fallback()}});
+  return eng.ready}
+async function pyRun(src){const ok=await startEngine();if(!ok)return{fail:true};setEngine('running');let r;
+  if(eng.w)r=await new Promise(res=>{const id=++eng.seq;const tm=setTimeout(()=>{delete eng.cb[id];eng.w.terminate();eng.w=null;eng.ready=null;res({timeout:true});startEngine()},8000);eng.cb[id]=d=>{clearTimeout(tm);res(d)};eng.w.postMessage({id,code:src})});
+  else r=await runIn(eng.main,src);
+  if(eng.state==='running')setEngine('ready');return r}
+
+function friendly(err){const ls=err.trim().split('\n'),last=ls[ls.length-1]||err;let ln=null;for(const mm of err.matchAll(/File "<exec>", line (\d+)/g))ln=mm[1];
+  const rules=[[/^NameError: name '(.+?)' is not defined/,m=>`Python doesn't know the name "${m[1]}". Check the spelling, or if it's meant to be text, put it in quotes.`],
+   [/unterminated string literal|EOL while scanning/,()=>'A piece of text is missing its closing quote mark.'],
+   [/was never closed|unexpected EOF/,()=>'A bracket ( or { was opened but never closed.'],
+   [/unmatched '\)'/,()=>"There's a ) without a matching (."],
+   [/^IndentationError/,()=>'A line starts with extra spaces. For now, every line should start right at the left edge.'],
+   [/SyntaxError/,()=>"Python couldn't read this line. Look for a missing quote, a bracket, or a typo."],
+   [/can only concatenate str|unsupported operand type/,()=>'You mixed text and a number with + or -. Use an f-string to put numbers inside text.'],
+   [/^ZeroDivisionError/,()=>"You divided by zero, which math doesn't allow."],
+   [/^TypeError/,()=>'Something got the wrong kind of value, like text where a number was expected.']];
+  let msg='Python hit an error.';for(const[re,fn]of rules){const mm=last.match(re);if(mm){msg=fn(mm);break}}
+  return{raw:last,msg:(ln?`Line ${ln}: `:'')+msg}}
+
+let running=false,lastFail=null,sampleFn=null;
+async function runCode(){if(running||cur===null)return;const m=M[cur],src=code.value,btn=$('#runBtn'),out=$('#out');
+  setPanel('code');running=true;btn.disabled=true;btn.textContent='Running…';$('#result').hidden=true;
+  const r=await pyRun(src);running=false;btn.disabled=false;btn.textContent='Run code';
+  if(r.fail){out.className='';out.textContent="Python couldn't load, so your code didn't run. Check your connection, then press Run again.";return}
+  if(r.timeout){out.className='';out.textContent='Your code ran too long and was stopped.';return fail('Is something repeating forever? Check your code, then run it again.',src,{out:''})}
+  let vars={};try{vars=JSON.parse(r.vars||'{}')}catch(e){}
+  out.className='';out.textContent=r.out||(r.err?'':'(nothing was printed)');
+  if(r.err){const f=friendly(r.err),sp=document.createElement('span');sp.className='err';sp.textContent=(r.out?'\n':'')+f.raw;out.append(sp);return fail(f.msg,src,r,f.raw)}
+  const lines=(r.out||'').split('\n').map(s=>s.replace(/\s+$/,'')).filter(s=>s!=='');
+  const res=m.check({out:r.out||'',lines,vars,code:src});
+  res.ok?win(m):fail(res.msg,src,r)}
+$('#runBtn').onclick=runCode;
+
+function fail(msg,src,r,raw){const el=$('#result');lastFail={msg,src,out:r.out||'',raw:raw||''};
+  el.className='result pop';el.hidden=false;
+  el.innerHTML=`<h3>Not quite yet</h3><p class="msg"></p><div class="ra"><button class="ghost" id="hint2">Get a hint</button>${sampleFn?`<button class="ghost" id="buddyBtn">Ask ${esc(coach())} what's wrong</button>`:''}</div><p class="buddy" id="buddyTxt" hidden></p>`;
+  el.querySelector('.msg').textContent=msg;
+  const h2=$('#hint2');if((S.hints[M[cur].id]||0)>=M[cur].hints.length)h2.hidden=true;
+  h2.onclick=()=>{useHint();vM.scrollTo({top:0,behavior:'smooth'})};
+  if(sampleFn)$('#buddyBtn').onclick=askBuddy;
+  el.scrollIntoView({block:'nearest',behavior:'smooth'})}
+async function askBuddy(){const m=M[cur],b=$('#buddyBtn'),t=$('#buddyTxt');if(!b||!lastFail)return;b.disabled=true;t.hidden=false;t.textContent=`${coach()} is reading your code…`;
+  const prompt=`You are ${coach()}, a warm, encouraging coding coach inside a beginner Python game. The player is brand new to coding.\n\nMission: ${m.t}\nWhat the mission asks: ${m.task}\n\nTheir code:\n${lastFail.src}\n\n${lastFail.raw?'Python error: '+lastFail.raw+'\n':''}Game feedback: ${lastFail.msg}\nWhat their code printed:\n${lastFail.out||'(nothing)'}\n\nIn 2 to 4 short sentences of plain language, explain what is going wrong and nudge them toward the fix. Point to the exact line if you can. Do not write out the full solution code. No markdown.`;
+  try{const r=await sampleFn(prompt,{modelTier:'quick',onText:({text})=>{t.textContent=text}});t.textContent=r.text}
+  catch(e){const c=e&&e.code;t.textContent=c==='rate_limited'?`${coach()} needs a short break. Try again in a minute, or use a hint.`:`${coach()} couldn't answer right now. Try a hint instead.`;if(c==='not_granted'){sampleFn=null;b.hidden=true}}
+  b.disabled=false}
+
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function win(m){const x0=xp(),l0=level(x0),had=BADGES.filter(b=>b.ok()).map(b=>b.n),first=!S.done[m.id];
+  if(first)S.done[m.id]={at:Date.now(),hints:S.hints[m.id]||0};
+  const t=today();if(!S.days.includes(t))S.days=[...S.days,t].sort().slice(-120);
+  touch();renderStats();$('#mNum').textContent=`World 1 · Mission ${cur+1} of ${M.length} · done`;
+  const x1=xp(),gained=x1-x0,l1=level(x1),next=M[cur+1],fresh=BADGES.filter(b=>b.ok()&&!had.includes(b.n));
+  $('#shT').textContent=m.boss?'Boss beaten!':first?'Mission complete!':'Nice replay!';
+  const notes=[];if(first&&!S.done[m.id].hints)notes.push('Includes the +5 no-hint bonus.');if(!first)notes.push('Replays count toward your streak today.');if(l1>l0)notes.push(`Level up! You're level ${l1} now.`);fresh.forEach(b=>notes.push(`New badge: ${b.n}.`));
+  $('#shMsg').textContent=notes.join(' ');$('#shLv').textContent=`Level ${l1}: ${50-x1%50} XP to level ${l1+1}`;
+  const fill=$('#shFill');fill.style.transition='none';fill.style.width=(l1>l0?0:(x0%50)/50*100)+'%';
+  const nb=$('#shNext');nb.textContent=next?`Next: ${next.t}`:'See your trophies';nb.onclick=()=>go(next?next.id:'trophies');
+  $('#sheet').hidden=false;nb.focus();
+  const xe=$('#shXp');if(reduce||!gained){xe.textContent=`+${gained} XP`}else{const t0=performance.now();const step=n=>{const k=Math.min(1,(n-t0)/700);xe.textContent=`+${Math.round(gained*k)} XP`;if(k<1)requestAnimationFrame(step)};requestAnimationFrame(step)}
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{fill.style.transition='';fill.style.width=(x1%50)/50*100+'%'}))}
+function closeSheet(){$('#sheet').hidden=true}
+$('#shMap').onclick=()=>go('');
+$('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet')closeSheet()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#sheet').hidden)closeSheet()});
+
+let tt;function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;t.classList.remove('show');void t.offsetWidth;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>{t.hidden=true},2600)}
+
+let ref=null,remoteOK=false,writing=false,again=false,rt,syncState='local';
+function setSync(s){if(host&&s!=='host')return;syncState=s;$('#sync').textContent={wait:'Connecting to your Claude account…',ok:'Progress synced to your Claude account, so phone and PC stay in step.',save:'Saving…',local:'Progress is saved on this device.',host:'Progress synced through PatGPT.'}[s]}
+function touch(){saveLocal();if(host&&typeof host.save==='function'){clearTimeout(ht);ht=setTimeout(hostPush,800)}else if(ref&&remoteOK){clearTimeout(rt);rt=setTimeout(push,1200)}}
+/* Host bridge: an app that embeds PyQuest (such as PatGPT) can define window.PyQuestHost =
+   {name, ask(prompt)->Promise<string>, load()->Promise<json string|null>, save(json string)->Promise}
+   before the page loads, or define it later and dispatch a 'pyquesthost' event on window. */
+let host=null,ht;
+const coach=()=>host?String(host.name||'PatGPT'):'Buddy';
+function hostPush(){try{Promise.resolve(host.save(JSON.stringify(S))).catch(()=>{})}catch(e){}}
+function useHost(h){if(!h||host)return;host=h;setSync('host');
+  if(typeof h.ask==='function')sampleFn=async p=>({text:String(await h.ask(p))});
+  if(typeof h.load==='function')Promise.resolve().then(()=>h.load()).then(r=>{let remote=null;try{remote=typeof r==='string'?JSON.parse(r||'null'):r}catch(e){}
+    const base=remote&&remote.v===1?remote:blank(),mg=merge(S,base);if(sig(mg)!==sig(S)){S=mg;saveLocal();refresh()}
+    if(sig(S)!==sig(merge(blank(),base)))hostPush()}).catch(()=>{});
+  renderInstall()}
+async function push(){if(writing){again=true;return}writing=true;setSync('save');try{await ref.set(JSON.parse(JSON.stringify(S)));setSync('ok')}catch(e){setSync('local')}writing=false;if(again){again=false;push()}}
+function merge(a,b){const o=blank();o.done={...a.done};for(const[k,v]of Object.entries(b.done||{}))if(v&&(!o.done[k]||v.at<o.done[k].at))o.done[k]=v;
+  o.days=[...new Set([...(a.days||[]),...(b.days||[])])].sort().slice(-120);
+  o.code={...a.code};for(const[k,v]of Object.entries(b.code||{}))if(v&&(!o.code[k]||v.t>o.code[k].t))o.code[k]=v;
+  o.hints={...a.hints};for(const[k,v]of Object.entries(b.hints||{}))o.hints[k]=Math.max(o.hints[k]||0,+v||0);return o}
+const sig=s=>JSON.stringify([Object.entries(s.done).map(([k,v])=>k+v.at).sort(),s.days,Object.entries(s.code).map(([k,v])=>k+v.t).sort(),Object.entries(s.hints).sort()]);
+async function connect(){if(!window.claude||!claude.use){setSync('local');return}setSync('wait');
+  const tm=setTimeout(()=>{if(!remoteOK)setSync('local')},10000);
+  try{const[db,user]=await Promise.all([claude.use('db'),claude.use('user')]);if(!db||!user){clearTimeout(tm);setSync('local');return}
+    const id=await user.id();ref=db.collection('data/users/'+id).doc('progress');
+    ref.onSnapshot(snap=>{clearTimeout(tm);const remote=snap.exists?snap.data():null,before=sig(S);
+      if(remote){const mg=merge(S,remote);if(sig(mg)!==before){S=mg;saveLocal();refresh()}}
+      if(!(snap.metadata&&snap.metadata.fromCache)){const first=!remoteOK;remoteOK=true;setSync('ok');
+        if(first&&sig(S)!==sig(merge(blank(),remote||blank())))push()}
+    },()=>{clearTimeout(tm);setSync('local')})}
+  catch(e){clearTimeout(tm);setSync('local')}}
+
+let instState='unavailable';
+async function renderInstall(){const btn=$('#instBtn'),top=$('#topInst'),txt=$('#appTxt');
+  if(window.PYQUEST_STANDALONE){txt.textContent="You're using the PyQuest Android app. Your progress is saved on this phone, and Python runs right on the phone too, even offline.";btn.hidden=true;top.hidden=true;return}
+  if(host){txt.textContent=`You're playing PyQuest inside ${coach()}. It explains your mistakes and keeps your progress in sync.`;btn.hidden=true;top.hidden=true;return}
+  if(desk&&desk.window){txt.textContent="You're in the PyQuest desktop app. Your streak shows on its icon, and progress syncs with your phone.";btn.hidden=true;top.hidden=true;return}
+  try{instState=desk&&desk.install?await desk.install.state():'unavailable'}catch(e){instState='unavailable'}
+  if(instState==='available'){txt.textContent='Install PyQuest on this computer: its own window and icon, same progress.';btn.textContent='Install app';btn.hidden=false;top.hidden=false}
+  else if(instState==='installed'&&desk.install.open){txt.textContent='PyQuest is installed on this computer.';btn.textContent='Open app';btn.hidden=false;top.hidden=true}
+  else{txt.textContent='Phone: open PyQuest from your Claude app. PC: open it in the Claude desktop app and tap Install app here to get its own window and icon. Progress syncs between them.';btn.hidden=true;top.hidden=true}}
+function doInstall(){if(!desk||!desk.install)return;const p=instState==='installed'&&desk.install.open?desk.install.open():desk.install.request();
+  p.then(r=>{if(r==='installed')toast('Installing PyQuest…');else if(r==='failed')toast("The install didn't finish. Try again from the Claude desktop app.");renderInstall()},()=>toast("The install didn't work this time."))}
+$('#instBtn').onclick=doInstall;$('#topInst').onclick=doInstall;
+function drawIcon(){const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');
+  x.fillStyle='#2f6aa0';x.beginPath();x.roundRect(10,10,236,236,58);x.fill();
+  x.lineCap='round';x.strokeStyle='#255985';x.lineWidth=26;x.beginPath();x.moveTo(62,190);x.bezierCurveTo(130,190,110,120,150,110);x.bezierCurveTo(180,102,170,66,196,66);x.stroke();
+  x.strokeStyle='#ffd43b';x.lineWidth=12;x.beginPath();x.moveTo(62,190);x.bezierCurveTo(130,190,110,120,150,110);x.stroke();
+  for(const[px,py,r,f]of[[62,190,28,'#ffd43b'],[150,110,26,'#ffd43b'],[196,66,30,'#ffffff']]){x.fillStyle=f;x.beginPath();x.arc(px,py,r,0,Math.PI*2);x.fill()}
+  return c.toDataURL('image/png')}
+const WIN={titleBarStyle:'hiddenInset',dragHeight:58,width:1100,height:740,minWidth:380,minHeight:560};
+async function setupDesktop(){if(!window.claude||!claude.use)return renderInstall();try{desk=await claude.use('desktop')}catch(e){desk=null}
+  if(desk&&desk.window){document.documentElement.classList.add('inapp');
+    try{if(await desk.os.platform()==='darwin')document.documentElement.classList.add('mac')}catch(e){}
+    desk.app.dock.setIcon(drawIcon()).catch(()=>{});
+    try{const o=await desk.window.getOptions();const saved=o&&o.options||{};if(Object.keys(WIN).some(k=>saved[k]!==WIN[k]))await desk.window.setOptions(WIN)}catch(e){}
+    renderStats()}
+  renderInstall()}
+
+renderStats();route();
+if(window.PyQuestHost)useHost(window.PyQuestHost);else{connect();setupDesktop();
+  (async()=>{try{if(window.claude&&claude.use){const s=await claude.use('sample');if(!host)sampleFn=s}}catch(e){}})()}
+window.addEventListener('pyquesthost',()=>useHost(window.PyQuestHost));
+/* Phone back button (called by the Android app): close the sheet, then go back to the trail, then let the app exit. */
+window.pyquestBack=()=>{if(!$('#sheet').hidden){closeSheet();return true}if(location.hash.slice(1)){go('');return true}return false};
+}
+</script>
+</body>
+</html>

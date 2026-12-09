@@ -1,0 +1,58 @@
+name: Build PyQuest APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Bundle Python into the app (works offline)
+        run: |
+          set -e
+          url=https://github.com/pyodide/pyodide/releases/download/0.27.2/pyodide-core-0.27.2.tar.bz2
+          if ! curl -fsSL -o core.tar.bz2 "$url"; then
+            echo "::warning::Could not download Pyodide; the app will download Python the first time you press Run."
+            exit 0
+          fi
+          mkdir -p _py && tar -xjf core.tar.bz2 -C _py
+          src=$(dirname "$(find _py -name pyodide.js | head -n 1)")
+          mkdir -p app/src/main/assets/pyodide
+          cp -r "$src"/. app/src/main/assets/pyodide/
+          ls -la app/src/main/assets/pyodide
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Build the APK
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleRelease
+          cp app/build/outputs/apk/release/app-release.apk PyQuest.apk
+          ls -la PyQuest.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PyQuest-apk
+          path: PyQuest.apk
+
+      - name: Publish a release with the APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="v1.0.${GITHUB_RUN_NUMBER}"
+          gh release create "$tag" PyQuest.apk \
+            --title "PyQuest $tag" \
+            --notes "On your phone: tap PyQuest.apk to download it, then open the download to install. New versions install over the old one and keep your progress." \
+            --latest
