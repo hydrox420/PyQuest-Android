@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <title>PyQuest</title>
-<meta name="pyquest-version" content="4">
+<meta name="pyquest-version" content="5">
 <meta name="claude:search" content="PyQuest is a beginner Python coding game app. You follow a trail map of short missions, write real Python in a built-in editor, run it, and earn XP, levels, day streaks and trophies. App-style layout with bottom tabs on phones and a side rail on computers, in Python blue and yellow, like Duolingo for programming. Installs as a desktop app and syncs progress between phone and PC.">
 <script type="application/json" id="claude-artifacts-manifest">{"permissions":[]}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -333,9 +333,9 @@ const M=[
  hints:['The middle line looks like: debt = debt - ...','Put print(debt) on the last line.','debt = 2000\ndebt = debt - 250\nprint(debt)'],
  check:r=>{if(!/debt\s*(-=\s*250|=\s*debt\s*-\s*250)/.test(r.code))return no('Change the variable itself: write debt = debt - 250.');const v=r.vars.debt;if(!v||v[1]!==1750)return no(`debt should end up as 1750${v?`, but it's ${show(v)}`:''}.`);return expectLines(r,['1750'])}},
 {id:'m6',t:'Words + numbers',xp:20,
- learn:`<p>To drop variables into text, put an <code>f</code> before the quotes and wrap each variable in <code>{ }</code>. That's called an f-string.</p><pre>name = "Mo"\ncoins = 3\nprint(f"{name} has {coins} coins")</pre><p>Output: <samp>Mo has 3 coins</samp></p>`,
+ learn:`<p>An <b>f-string</b> mixes your own words with variables in one piece of text. Three rules:</p><ol><li>Put <code>f</code> right before the opening quote, with no space: <code>f"</code></li><li>Everything you want printed goes <b>inside</b> the quotes: your words, the spaces, and symbols like <code>$</code>.</li><li>Wherever you want a variable's value, write its name inside <code>{ }</code>.</li></ol><pre>name = "Mo"\ncoins = 3\nprint(f"{name} has {coins} coins")</pre><p>Output: <samp>Mo has 3 coins</samp></p><p>A <code>$</code> is just a normal character. Type it right before the curly brackets: <code>print(f"It costs ${coins}")</code> prints <samp>It costs $3</samp>.</p>`,
  task:'Using the two variables already in the editor, print: The headphones cost $60. Use an f-string so the word and the number come from {item} and {price}.',start:'item = "headphones"\nprice = 60\n',
- hints:['Start with print(f"The ...','Put {item} where headphones goes, and {price} right after the $.','print(f"The {item} cost ${price}")'],
+ hints:['Everything goes inside f"...", even the word The. It starts like this: print(f"The ','Write {item} where the word headphones goes. For the price, type a $ and then {price} right after it: ${price}','print(f"The {item} cost ${price}")'],
  check:r=>(/\{\s*item\s*\}/.test(r.code)&&/\{\s*price\s*\}/.test(r.code))?expectLines(r,['The headphones cost $60']):no('Use {item} and {price} inside an f-string instead of typing the words yourself.')},
 {id:'m7',t:'Boss: savings goal',xp:40,boss:true,
  learn:`<p>Boss time. You'll use everything so far, plus one new trick: <code>//</code> divides and drops the decimal.</p><pre>print(10 / 4)    # 2.5\nprint(10 // 4)   # 2</pre><p>Anything after <code>#</code> is a comment. Python skips it; it's a note for you.</p>`,
