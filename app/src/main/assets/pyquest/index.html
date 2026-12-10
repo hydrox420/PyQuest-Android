@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <title>PyQuest</title>
-<meta name="pyquest-version" content="3">
+<meta name="pyquest-version" content="4">
 <meta name="claude:search" content="PyQuest is a beginner Python coding game app. You follow a trail map of short missions, write real Python in a built-in editor, run it, and earn XP, levels, day streaks and trophies. App-style layout with bottom tabs on phones and a side rail on computers, in Python blue and yellow, like Duolingo for programming. Installs as a desktop app and syncs progress between phone and PC.">
 <script type="application/json" id="claude-artifacts-manifest">{"permissions":[]}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -204,8 +204,13 @@ samp{background:var(--okb);color:var(--ok);padding:1px 7px;border-radius:6px}
 .gut,#code{font:16px/1.6 "JetBrains Mono",ui-monospace,Menlo,monospace;padding:14px 0}
 .gut{color:#5a7085;text-align:right;white-space:pre;overflow:hidden;padding-inline:12px 10px;user-select:none;border-right:1px solid #1d2c3a}
 #code{background:transparent;color:var(--codeink);border:0;outline:0;resize:none;padding-inline:12px;tab-size:4;caret-color:#ffd43b;white-space:pre;width:100%;height:100%}
-.keys{display:flex;gap:6px;overflow-x:auto;padding:10px 0;scrollbar-width:thin}
-.keys button{flex:none;min-width:46px;background:var(--card);border:1px solid var(--line);font:500 16px "JetBrains Mono",monospace;padding:0 10px}
+.keys{display:flex;gap:6px;overflow-x:auto;padding:0 0 8px;margin:0 auto;max-width:1240px;scrollbar-width:none}
+#vMission[data-panel=lesson] .mfoot .keys{display:none}
+@media(min-width:900px){#vMission[data-panel] .mfoot .keys{display:flex}}
+#vMission.typing .seg,#vMission.typing .mt p,#vMission.typing .eng{display:none}
+#vMission.typing .mhead{padding-block:6px}#vMission.typing .mt h1{font-size:18px}
+#vMission.typing .tmini{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;padding:6px 12px;font-size:14px;margin-bottom:8px}
+.keys button{flex:none;min-width:46px;min-height:42px;background:var(--card);border:1px solid var(--line);font:500 16px "JetBrains Mono",monospace;padding:0 10px}
 .eng{color:var(--mute);font-size:14px;margin:0 0 8px}
 .console{background:var(--code);color:var(--codeink);border-radius:16px;overflow:hidden}
 .ctitle{padding:8px 14px;font-size:13px;color:#8aa0b4;border-bottom:1px solid #1d2c3a}
@@ -235,13 +240,12 @@ samp{background:var(--okb);color:var(--ok);padding:1px 7px;border-radius:6px}
       <p class="tmini" id="mTask2"></p>
       <div class="hints"><ol id="hintList"></ol></div>
       <div class="editor"><div class="gut" id="gut" aria-hidden="true">1</div><textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" aria-label="Python code editor"></textarea></div>
-      <div class="keys" id="keys" aria-label="Quick keys"></div>
       <p class="eng" id="eng"></p>
       <div class="console"><div class="ctitle">Output</div><pre id="out" class="dim">Press Run to see what your code prints.</pre></div>
       <div id="result" class="result" hidden></div>
     </div>
   </div>
-  <div class="mfoot"><div class="mrow">
+  <div class="mfoot"><div class="keys" id="keys" aria-label="Quick keys"></div><div class="mrow">
     <button class="ghost onCode" id="hintBtn">Hint</button><button class="ghost onCode" id="resetBtn">Reset</button>
     <button class="run onCode" id="runBtn">Run code</button>
     <button class="run onLesson" id="startBtn">Start coding</button>
@@ -438,11 +442,19 @@ function useHint(){const m=M[cur];S.hints[m.id]=Math.min((S.hints[m.id]||0)+1,m.
 $('#hintBtn').onclick=useHint;
 
 let dt;function saveDraft(){clearTimeout(dt);const id=M[cur].id;dt=setTimeout(()=>{S.code[id]={t:Date.now(),src:code.value};touch()},700)}
-function ins(t,back){const s=code.selectionStart;code.setRangeText(t,s,code.selectionEnd,'end');if(back)code.selectionStart=code.selectionEnd=s+t.length-back;code.focus();gutter();saveDraft()}
-const KEYS=[['Tab','    '],['( )','()',1],['" "','""',1],["' '","''",1],['=','='],['+','+'],['-','-'],['*','*'],['/','/'],['{ }','{}',1],[':',':'],['_','_'],['#','#'],['$','$']];
-$('#keys').innerHTML=KEYS.map((k,i)=>`<button type="button" data-k="${i}" aria-label="Insert ${esc(k[0]==='Tab'?'indent':k[0])}">${esc(k[0])}</button>`).join('');
+function ins(t,back){const s=code.selectionStart;code.focus();let ok=false;try{ok=document.execCommand('insertText',false,t)}catch(e){}if(!ok)code.setRangeText(t,s,code.selectionEnd,'end');if(back)code.selectionStart=code.selectionEnd=s+t.length-back;code.focus();gutter();saveDraft()}
+const KEYS=[['←','',0,'left'],['→','',0,'right'],['Undo','',0,'undo'],['Tab','    '],['( )','()',1],['" "','""',1],["' '","''",1],['=','='],['+','+'],['-','-'],['*','*'],['/','/'],['{ }','{}',1],[':',':'],['_','_'],['#','#'],['$','$']];
+$('#keys').innerHTML=KEYS.map((k,i)=>`<button type="button" data-k="${i}" aria-label="${esc(k[3]?{left:'Move left',right:'Move right',undo:'Undo'}[k[3]]:'Insert '+(k[0]==='Tab'?'indent':k[0]))}">${esc(k[0])}</button>`).join('');
 $('#keys').addEventListener('pointerdown',e=>{if(e.target.closest('button'))e.preventDefault()});
-$('#keys').addEventListener('click',e=>{const b=e.target.closest('button');if(b){const k=KEYS[b.dataset.k];ins(k[1],k[2])}});
+$('#keys').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=KEYS[b.dataset.k];
+  if(k[3]==='left'||k[3]==='right'){const p=Math.max(0,Math.min(code.value.length,code.selectionStart+(k[3]==='left'?-1:1)));code.focus();code.selectionStart=code.selectionEnd=p}
+  else if(k[3]==='undo'){code.focus();try{document.execCommand('undo')}catch(e){}gutter();saveDraft()}
+  else ins(k[1],k[2])});
+/* While typing on a small screen: shrink the header so the code and quick keys stay above the keyboard. */
+const typing=on=>vM.classList.toggle('typing',!!on&&innerHeight<700);
+code.addEventListener('focus',()=>{typing(true);setTimeout(()=>{if(document.activeElement===code){typing(true);$('.editor').scrollIntoView({block:'nearest'})}},350)});
+code.addEventListener('blur',()=>typing(false));
+addEventListener('resize',()=>{if(document.activeElement===code)typing(true)});
 let escNext=false;
 code.addEventListener('keydown',e=>{
   if(e.key==='Escape'){escNext=true;return}
