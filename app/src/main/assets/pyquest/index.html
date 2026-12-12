@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <title>PyQuest</title>
-<meta name="pyquest-version" content="6">
+<meta name="pyquest-version" content="7">
 <meta name="claude:search" content="PyQuest is a beginner Python coding game app. You follow a trail map of short missions, write real Python in a built-in editor, run it, and earn XP, levels, day streaks and trophies. App-style layout with bottom tabs on phones and a side rail on computers, in Python blue and yellow, like Duolingo for programming. Installs as a desktop app and syncs progress between phone and PC.">
 <script type="application/json" id="claude-artifacts-manifest">{"permissions":[]}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -431,16 +431,17 @@ const vM=$('#vMission'),code=$('#code'),gut=$('#gut');
 function setPanel(p){vM.dataset.panel=p;$('#segL').setAttribute('aria-selected',p==='lesson');$('#segC').setAttribute('aria-selected',p==='code');vM.scrollTop=0}
 $('#segL').onclick=()=>setPanel('lesson');$('#segC').onclick=()=>setPanel('code');$('#startBtn').onclick=()=>setPanel('code');
 function gutter(){gut.textContent=Array.from({length:code.value.split('\n').length},(_,i)=>i+1).join('\n');gut.scrollTop=code.scrollTop}
-function openMission(i){const m=M[i];cur=i;showView('mission');
+let replay=false,rh=0;
+function openMission(i){const m=M[i];cur=i;replay=!!S.done[m.id];rh=0;showView('mission');
   $('#mNum').textContent=`World 1 · Mission ${i+1} of ${M.length}${S.done[m.id]?' · done':''}`;
   $('#mTitle').textContent=m.t;$('#mXp').textContent=`+${m.xp} XP`;$('#mLearn').innerHTML=m.learn;$('#mTask').textContent=m.task;$('#mTask2').textContent=m.task;
-  code.value=S.code[m.id]?S.code[m.id].src:(m.start||'');gutter();renderHints();
+  code.value=!replay&&S.code[m.id]?S.code[m.id].src:(m.start||'');gutter();renderHints();
   const out=$('#out');out.className='dim';out.textContent='Press Run to see what your code prints.';$('#result').hidden=true;
-  setPanel(S.code[m.id]||S.done[m.id]?'code':'lesson');startEngine()}
-function renderHints(){const m=M[cur],n=S.hints[m.id]||0,ol=$('#hintList');
+  setPanel(!replay&&S.code[m.id]?'code':'lesson');startEngine()}
+function renderHints(){const m=M[cur],n=replay?rh:(S.hints[m.id]||0),ol=$('#hintList');
   ol.replaceChildren(...m.hints.slice(0,n).map((h,j)=>{const li=document.createElement('li');if(j===m.hints.length-1){li.append('Answer:');const p=document.createElement('pre');p.textContent=h;li.append(p)}else li.textContent=h;return li}));
   const b=$('#hintBtn');b.disabled=n>=m.hints.length;b.textContent=n?`Hint ${Math.min(n+1,m.hints.length)}/${m.hints.length}`:'Hint'}
-function useHint(){const m=M[cur];S.hints[m.id]=Math.min((S.hints[m.id]||0)+1,m.hints.length);touch();renderHints();setPanel('code');toast('Hint added above your code.')}
+function useHint(){const m=M[cur];if(replay)rh=Math.min(rh+1,m.hints.length);else{S.hints[m.id]=Math.min((S.hints[m.id]||0)+1,m.hints.length);touch()}renderHints();setPanel('code');toast('Hint added above your code.')}
 $('#hintBtn').onclick=useHint;
 
 let dt;function saveDraft(){clearTimeout(dt);const id=M[cur].id;dt=setTimeout(()=>{S.code[id]={t:Date.now(),src:code.value};touch()},700)}
@@ -521,7 +522,7 @@ function fail(msg,src,r,raw){const el=$('#result');lastFail={msg,src,out:r.out||
   el.className='result pop';el.hidden=false;
   el.innerHTML=`<h3>Not quite yet</h3><p class="msg"></p><div class="ra"><button class="ghost" id="hint2">Get a hint</button>${sampleFn?`<button class="ghost" id="buddyBtn">Ask ${esc(coach())} what's wrong</button>`:''}</div><p class="buddy" id="buddyTxt" hidden></p>`;
   el.querySelector('.msg').textContent=msg;
-  const h2=$('#hint2');if((S.hints[M[cur].id]||0)>=M[cur].hints.length)h2.hidden=true;
+  const h2=$('#hint2');if((replay?rh:(S.hints[M[cur].id]||0))>=M[cur].hints.length)h2.hidden=true;
   h2.onclick=()=>{useHint();vM.scrollTo({top:0,behavior:'smooth'})};
   if(sampleFn)$('#buddyBtn').onclick=askBuddy;
   el.scrollIntoView({block:'nearest',behavior:'smooth'})}
